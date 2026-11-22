@@ -463,6 +463,7 @@ function replaceImage(imageId) {
 
 </section>
 
+{{-- サムネ動画セクション非表示
 <section id="ThumbnailVideoUploader">
 
     <div class="uploader-section thumb">
@@ -578,6 +579,7 @@ function deleteThumbnailVideo() {
 </script>
 
 </section>
+--}}
 
 <section id="VideoUploader">
 

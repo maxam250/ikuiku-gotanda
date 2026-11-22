@@ -13,7 +13,6 @@ use Intervention\Image\Facades\Image;
 use Intervention\Image\ImageManager;
 use Intervention\Image\Drivers\Gd\Driver;
 use Illuminate\Support\Facades\File;
-use Symfony\Component\Process\Process;
 
 
 // ImageManagerクラスの存在確認（デバッグ用、本番では削除推奨）
@@ -214,7 +213,7 @@ class ItemImageController extends Controller
 
 
     /**
-     * 動画のアップロード（FFmpegで圧縮）
+     * 動画のアップロード
      */
     public function uploadVideo(Request $request, $item_id)
     {
@@ -239,54 +238,24 @@ class ItemImageController extends Controller
                 Storage::disk('public')->delete($item->item_video);
             }
 
-            $file    = $request->file('video');
-            $timeStr = time();
-            $dir     = storage_path('app/public/item/video');
+            $file        = $request->file('video');
+            $timeStr     = time();
+            $ext         = strtolower($file->getClientOriginalExtension());
+            $dir         = storage_path('app/public/item/video');
             if (!is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }
 
-            $tempFilename = 'temp_item_' . $item_id . '_' . $timeStr . '.mp4';
-            $tempPath     = $dir . DIRECTORY_SEPARATOR . $tempFilename;
-            $outFilename  = 'item_video_' . $item_id . '_' . $timeStr . '.mp4';
-            $outPath      = $dir . DIRECTORY_SEPARATOR . $outFilename;
-            $storagePath  = 'item/video/' . $outFilename;
+            $outFilename = 'item_video_' . $item_id . '_' . $timeStr . '.' . $ext;
+            $outPath     = $dir . DIRECTORY_SEPARATOR . $outFilename;
+            $storagePath = 'item/video/' . $outFilename;
 
-            // 一時ファイルとして保存
-            $file->move($dir, $tempFilename);
+            $file->move($dir, $outFilename);
 
-            // FFmpeg 圧縮
-            $ffmpegPath = config('media.ffmpeg_path', 'ffmpeg');
-            $crf        = config('media.video.crf', 28);
-            $preset     = config('media.video.preset', 'medium');
-            $scale      = config('media.video.scale', 1280);
-
-            $process = new Process([
-                $ffmpegPath,
-                '-i',        $tempPath,
-                '-vcodec',   'libx264',
-                '-crf',      (string)$crf,
-                '-preset',   $preset,
-                '-vf',       'scale=' . $scale . ':-2',
-                '-acodec',   'aac',
-                '-b:a',      '128k',
-                '-movflags', '+faststart',
-                '-y',
-                $outPath,
-            ]);
-            $process->setTimeout(300);
-            $process->run();
-
-            // 一時ファイルを削除
-            if (file_exists($tempPath)) {
-                unlink($tempPath);
-            }
-
-            if (!$process->isSuccessful() || !file_exists($outPath)) {
-                \Log::error('Item FFmpeg error: ' . $process->getErrorOutput());
+            if (!file_exists($outPath)) {
                 return response()->json([
                     'success' => false,
-                    'message' => '動画の圧縮に失敗しました。FFmpegのパス設定を確認してください。',
+                    'message' => '動画の保存に失敗しました。',
                 ], 500, ['Content-Type' => 'application/json; charset=utf-8'], JSON_UNESCAPED_UNICODE);
             }
 
@@ -337,7 +306,7 @@ class ItemImageController extends Controller
     }
 
     /**
-     * サムネイル動画のアップロード（FFmpegで圧縮）
+     * サムネイル動画のアップロード
      */
     public function uploadThumbnailVideo(Request $request, $item_id)
     {
@@ -362,53 +331,23 @@ class ItemImageController extends Controller
                 Storage::disk('public')->delete($item->thumbnail_video);
             }
 
-            $file    = $request->file('video');
-            $timeStr = time();
-            $dir     = storage_path('app/public/item/thumb_video');
+            $file        = $request->file('video');
+            $timeStr     = time();
+            $dir         = storage_path('app/public/item/thumb_video');
             if (!is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }
 
-            $tempFilename  = 'temp_' . $item_id . '_' . $timeStr . '.mp4';
-            $tempPath      = $dir . DIRECTORY_SEPARATOR . $tempFilename;
-            $outFilename   = 'item_thumbvid_' . $item_id . '_' . $timeStr . '.mp4';
-            $outPath       = $dir . DIRECTORY_SEPARATOR . $outFilename;
-            $storagePath   = 'item/thumb_video/' . $outFilename;
+            $outFilename = 'item_thumbvid_' . $item_id . '_' . $timeStr . '.mp4';
+            $outPath     = $dir . DIRECTORY_SEPARATOR . $outFilename;
+            $storagePath = 'item/thumb_video/' . $outFilename;
 
-            // 一時ファイルとして保存
-            $file->move($dir, $tempFilename);
+            $file->move($dir, $outFilename);
 
-            // FFmpeg 圧縮
-            $ffmpegPath = config('media.ffmpeg_path', 'ffmpeg');
-            $crf        = config('media.thumb_video.crf', 30);
-            $preset     = config('media.thumb_video.preset', 'medium');
-            $scale      = config('media.thumb_video.scale', 480);
-
-            $process = new Process([
-                $ffmpegPath,
-                '-i',         $tempPath,
-                '-vcodec',    'libx264',
-                '-crf',       (string)$crf,
-                '-preset',    $preset,
-                '-vf',        'scale=' . $scale . ':-2',
-                '-an',
-                '-movflags',  '+faststart',
-                '-y',
-                $outPath,
-            ]);
-            $process->setTimeout(120);
-            $process->run();
-
-            // 一時ファイルを削除
-            if (file_exists($tempPath)) {
-                unlink($tempPath);
-            }
-
-            if (!$process->isSuccessful() || !file_exists($outPath)) {
-                \Log::error('FFmpeg error: ' . $process->getErrorOutput());
+            if (!file_exists($outPath)) {
                 return response()->json([
                     'success' => false,
-                    'message' => '動画の圧縮に失敗しました。FFmpegのパス設定を確認してください。',
+                    'message' => '動画の保存に失敗しました。',
                 ], 500, ['Content-Type' => 'application/json; charset=utf-8'], JSON_UNESCAPED_UNICODE);
             }
 

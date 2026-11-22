@@ -13,7 +13,6 @@ use App\Models\Member;
 use Carbon\Carbon;
 use Illuminate\Support\Facades\Storage;
 use App\Services\ImageCompressor;
-use Symfony\Component\Process\Process;
 
 class GalleryController extends Controller
 {
@@ -229,7 +228,7 @@ class GalleryController extends Controller
     }
 
     /**
-     * 動画カードのアップロード（gallery_images に保存、最大3件・15MB・FFmpeg圧縮）
+     * 動画カードのアップロード（gallery_images に保存、最大3件・15MB）
      */
     public function uploadVideoCard(Request $request, $galleryId)
     {
@@ -256,52 +255,24 @@ class GalleryController extends Controller
                 ], 422, ['Content-Type' => 'application/json; charset=utf-8'], JSON_UNESCAPED_UNICODE);
             }
 
-            $file    = $request->file('video');
-            $timeStr = time();
-            $dir     = storage_path('app/public/gallery/video');
+            $file        = $request->file('video');
+            $timeStr     = time();
+            $ext         = strtolower($file->getClientOriginalExtension());
+            $dir         = storage_path('app/public/gallery/video');
             if (!is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }
 
-            $tempFilename = 'temp_gvid_' . $galleryId . '_' . $timeStr . '.mp4';
-            $tempPath     = $dir . DIRECTORY_SEPARATOR . $tempFilename;
-            $outFilename  = 'gvid_' . $galleryId . '_' . $timeStr . '.mp4';
-            $outPath      = $dir . DIRECTORY_SEPARATOR . $outFilename;
-            $storagePath  = 'gallery/video/' . $outFilename;
+            $outFilename = 'gvid_' . $galleryId . '_' . $timeStr . '.' . $ext;
+            $outPath     = $dir . DIRECTORY_SEPARATOR . $outFilename;
+            $storagePath = 'gallery/video/' . $outFilename;
 
-            $file->move($dir, $tempFilename);
+            $file->move($dir, $outFilename);
 
-            // FFmpeg 圧縮
-            $ffmpegPath = config('media.ffmpeg_path', 'ffmpeg');
-            $crf        = config('media.video.crf', 28);
-            $preset     = config('media.video.preset', 'medium');
-            $scale      = config('media.video.scale', 1280);
-
-            $process = new Process([
-                $ffmpegPath,
-                '-i',        $tempPath,
-                '-vcodec',   'libx264',
-                '-crf',      (string)$crf,
-                '-preset',   $preset,
-                '-vf',       'scale=' . $scale . ':-2',
-                '-acodec',   'aac',
-                '-b:a',      '128k',
-                '-movflags', '+faststart',
-                '-y',
-                $outPath,
-            ]);
-            $process->setTimeout(300);
-            $process->run();
-
-            if (file_exists($tempPath)) {
-                unlink($tempPath);
-            }
-
-            if (!$process->isSuccessful() || !file_exists($outPath)) {
-                \Log::error('Gallery VideoCard FFmpeg error: ' . $process->getErrorOutput());
+            if (!file_exists($outPath)) {
                 return response()->json([
                     'success' => false,
-                    'message' => '動画の圧縮に失敗しました。FFmpegのパス設定を確認してください。',
+                    'message' => '動画の保存に失敗しました。',
                 ], 500, ['Content-Type' => 'application/json; charset=utf-8'], JSON_UNESCAPED_UNICODE);
             }
 
@@ -369,7 +340,7 @@ class GalleryController extends Controller
 
 
     /**
-     * 動画のアップロード（FFmpegで圧縮）
+     * 動画のアップロード
      */
     public function uploadVideo(Request $request, $galleryId)
     {
@@ -394,54 +365,24 @@ class GalleryController extends Controller
                 Storage::disk('public')->delete($gallery->gallery_video);
             }
 
-            $file    = $request->file('video');
-            $timeStr = time();
-            $dir     = storage_path('app/public/gallery/video');
+            $file        = $request->file('video');
+            $timeStr     = time();
+            $ext         = strtolower($file->getClientOriginalExtension());
+            $dir         = storage_path('app/public/gallery/video');
             if (!is_dir($dir)) {
                 mkdir($dir, 0755, true);
             }
 
-            $tempFilename = 'temp_gallery_' . $galleryId . '_' . $timeStr . '.mp4';
-            $tempPath     = $dir . DIRECTORY_SEPARATOR . $tempFilename;
-            $outFilename  = 'gallery_video_' . $galleryId . '_' . $timeStr . '.mp4';
-            $outPath      = $dir . DIRECTORY_SEPARATOR . $outFilename;
-            $storagePath  = 'gallery/video/' . $outFilename;
+            $outFilename = 'gallery_video_' . $galleryId . '_' . $timeStr . '.' . $ext;
+            $outPath     = $dir . DIRECTORY_SEPARATOR . $outFilename;
+            $storagePath = 'gallery/video/' . $outFilename;
 
-            // 一時ファイルとして保存
-            $file->move($dir, $tempFilename);
+            $file->move($dir, $outFilename);
 
-            // FFmpeg 圧縮
-            $ffmpegPath = config('media.ffmpeg_path', 'ffmpeg');
-            $crf        = config('media.video.crf', 28);
-            $preset     = config('media.video.preset', 'medium');
-            $scale      = config('media.video.scale', 1280);
-
-            $process = new Process([
-                $ffmpegPath,
-                '-i',        $tempPath,
-                '-vcodec',   'libx264',
-                '-crf',      (string)$crf,
-                '-preset',   $preset,
-                '-vf',       'scale=' . $scale . ':-2',
-                '-acodec',   'aac',
-                '-b:a',      '128k',
-                '-movflags', '+faststart',
-                '-y',
-                $outPath,
-            ]);
-            $process->setTimeout(300);
-            $process->run();
-
-            // 一時ファイルを削除
-            if (file_exists($tempPath)) {
-                unlink($tempPath);
-            }
-
-            if (!$process->isSuccessful() || !file_exists($outPath)) {
-                \Log::error('Gallery FFmpeg error: ' . $process->getErrorOutput());
+            if (!file_exists($outPath)) {
                 return response()->json([
                     'success' => false,
-                    'message' => '動画の圧縮に失敗しました。FFmpegのパス設定を確認してください。',
+                    'message' => '動画の保存に失敗しました。',
                 ], 500, ['Content-Type' => 'application/json; charset=utf-8'], JSON_UNESCAPED_UNICODE);
             }
 

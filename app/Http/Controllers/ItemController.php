@@ -222,7 +222,7 @@ class ItemController extends Controller
 
     public function show($id){
 
-        $item = Item::with(['schedules', 'interviews', 'courses', 'courseFees', 'category', 'options', 'option_pays', 'icon_items', 'profiles'])->findOrFail($id);  // 指定されたIDのキャストを取得
+        $item = Item::where('item_active', 1)->with(['schedules', 'interviews', 'courses', 'courseFees', 'category', 'options', 'option_pays', 'icon_items', 'profiles'])->findOrFail($id);  // 指定されたIDのキャストを取得（非公開は404）
 
         // 画像リストを取得
         $images = ItemImage::where('item_id', $id)

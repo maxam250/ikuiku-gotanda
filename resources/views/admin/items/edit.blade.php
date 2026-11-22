@@ -473,7 +473,7 @@ function replaceImage(imageId) {
             <input type="file" name="video" id="thumbnailVideoInput" accept="video/mp4">
             <button type="submit" class="btn">サムネ動画アップロード</button>
         </form>
-        <small style="color:#888;display:block;margin-top:0.3rem;">アップロード後、FFmpegで約300KBに自動圧縮されます。縦長（ポートレート）推奨。</small>
+        <small style="color:#888;display:block;margin-top:0.3rem;">最大{{ config('media.thumb_video.max_mb', 10) }}MB。縦長（ポートレート）推奨。</small>
     </section>
     </div>
 
@@ -503,9 +503,14 @@ document.getElementById('thumbnailVideoUploadForm').addEventListener('submit', f
         alert('ファイルを選択してください');
         return;
     }
+    const maxMb = {{ config('media.thumb_video.max_mb', 10) }};
+    if (fileInput.files[0].size > maxMb * 1024 * 1024) {
+        alert('ファイルサイズが上限（' + maxMb + 'MB）を超えています');
+        return;
+    }
     const btn = this.querySelector('button[type="submit"]');
     btn.disabled = true;
-    btn.textContent = 'アップロード中...（圧縮処理があるため少々お待ちください）';
+    btn.textContent = 'アップロード中...';
 
     const formData = new FormData(this);
     formData.append('_token', '{{ csrf_token() }}');
@@ -577,7 +582,7 @@ function deleteThumbnailVideo() {
 <section id="VideoUploader">
 
     <div class="uploader-section video">
-    <h3><i class="fa-solid fa-film"></i> 動画アップロード&emsp;[ MP4 / MOV / WEBM &nbsp;最大50MB &nbsp;※自動圧縮 ]</h3>
+    <h3><i class="fa-solid fa-film"></i> 動画アップロード&emsp;[ MP4 / MOV / WEBM &nbsp;最大{{ config('media.video.max_mb', 50) }}MB ]</h3>
 
     <section style="margin:0 0 1rem;">
         <form id="videoUploadForm" enctype="multipart/form-data">
@@ -616,6 +621,20 @@ function deleteThumbnailVideo() {
 <script>
 document.getElementById('videoUploadForm').addEventListener('submit', function(e) {
     e.preventDefault();
+    const videoFileInput = document.getElementById('videoInput');
+    if (!videoFileInput.files.length) {
+        alert('ファイルを選択してください');
+        return;
+    }
+    const videoMaxMb = {{ config('media.video.max_mb', 50) }};
+    if (videoFileInput.files[0].size > videoMaxMb * 1024 * 1024) {
+        alert('ファイルサイズが上限（' + videoMaxMb + 'MB）を超えています');
+        return;
+    }
+    const btn = this.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.textContent = 'アップロード中...';
+
     const formData = new FormData(this);
     formData.append('_token', '{{ csrf_token() }}');
 
@@ -633,6 +652,8 @@ document.getElementById('videoUploadForm').addEventListener('submit', function(e
         try { return JSON.parse(cleanedText); } catch { return { success: false, message: 'エラー' }; }
     })
     .then(data => {
+        btn.disabled = false;
+        btn.textContent = '動画アップロード';
         if (data && data.success) {
             const wrapper = document.getElementById('videoWrapper');
             const preview = document.getElementById('videoPreview');
@@ -643,7 +664,11 @@ document.getElementById('videoUploadForm').addEventListener('submit', function(e
             alert(data ? (data.message || '動画のアップロードに失敗しました') : 'エラーが発生しました');
         }
     })
-    .catch(error => { alert(error.message || 'エラーが発生しました'); });
+    .catch(error => {
+        btn.disabled = false;
+        btn.textContent = '動画アップロード';
+        alert(error.message || 'エラーが発生しました');
+    });
 });
 
 function deleteVideo() {

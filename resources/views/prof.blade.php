@@ -360,7 +360,7 @@
         <div id="schedule">
             <h3 class="prof-sched-heading"><i class="fa-regular fa-calendar-check"></i> 出勤スケジュール</h3>
             <div class="sched-table-wrap" id="profDstrip"
-                 data-base="{{ \Carbon\Carbon::now()->format('Y-m-d') }}">
+                 data-base="{{ adjustTimeWithShift() }}">
                 <div class="sched-table-nav">
                     <button class="sched-nav-btn" type="button" onclick="dstripProf.slide(-1)" aria-label="前の7日間">
                         <i class="fas fa-chevron-left"></i>
@@ -588,7 +588,7 @@ const dstripProf = (function () {
     function render() {
         const start = new Date(base + 'T00:00:00');
         start.setDate(start.getDate() + offset);
-        const todayStr = ymd(new Date());
+        const todayStr = base; // schedule_switch_hour で調整済みの「今日」
         let rows = '';
         for (let i = 0; i < 7; i++) {
             const d = new Date(start);

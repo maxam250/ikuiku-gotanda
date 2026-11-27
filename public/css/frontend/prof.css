@@ -2082,27 +2082,34 @@ table.timelineTbl tbody td:nth-child(even){
 /* ── 外部リンク 3ボタン ───────────────────────────────────── */
 .prof-ext-links {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 1rem;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 0.75rem;
     padding: 1.5rem 1rem;
+    max-width: 420px;
+    margin: 0 auto;
 }
 .prof-ext-link {
-    display: inline-flex;
+    display: flex;
     align-items: center;
-    gap: 0.5rem;
-    padding: 0.6rem 1.6rem;
-    border-radius: 2rem;
-    font-size: 0.9rem;
+    justify-content: center;
+    gap: 1.75rem;
+    padding: 1rem 1.75rem;
+    border-radius: 0.875rem;
+    font-size: 1rem;
     font-weight: 600;
     text-decoration: none;
-    transition: opacity 0.2s, transform 0.15s;
+    transition: opacity 0.2s, transform 0.15s, box-shadow 0.15s;
+    box-shadow: 0 2px 10px rgba(0,0,0,0.15);
 }
-.prof-ext-link:hover { opacity: 0.82; transform: translateY(-2px); text-decoration: none; }
-.prof-ext-link i { font-size: 1rem; }
-.prof-ext-x       { background: #0f0f0f; color: #fff; border: 1px solid #444; }
+.prof-ext-link:hover { opacity: 0.88; transform: translateY(-2px); text-decoration: none; box-shadow: 0 4px 18px rgba(0,0,0,0.22); }
+.prof-ext-link i { font-size: 1.75rem; flex-shrink: 0; }
+.prof-ext-x       { background: #0f0f0f; color: #fff; border: 1.5px solid #333; }
 .prof-ext-diary   { background: #be185d; color: #fff; }
-.prof-ext-youtube { background: #ff0000; color: #fff; }
+.prof-ext-youtube { background: #cc0000; color: #fff; }
+.prof-ext-label   { display: flex; flex-direction: column; gap: 0.1rem; line-height: 1.25; align-items: center; }
+.prof-ext-action  { font-size: 1rem; font-weight: 700; }
+.prof-ext-handle  { font-size: 0.78rem; font-weight: 400; opacity: 0.72; letter-spacing: 0.02em; }
 
 /* hidden ユーティリティ */
 .hidden { display: none !important; }

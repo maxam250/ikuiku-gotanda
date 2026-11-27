@@ -212,13 +212,27 @@
     @php
         $twitter    = $item->item_twitter ?? '';
         $twitterUrl = Str::startsWith($twitter,'http') ? $twitter : 'https://x.com/' . ltrim($twitter, '/');
+        if ($twitter) {
+            if (Str::startsWith($twitter, 'http')) {
+                $path = parse_url($twitter, PHP_URL_PATH) ?? '';
+                $twitterHandle = '@' . ltrim($path, '/');
+            } else {
+                $twitterHandle = '@' . ltrim($twitter, '@');
+            }
+        } else {
+            $twitterHandle = '';
+        }
         $youtube    = $item->item_youtube ?? '';
         $youtubeUrl = Str::startsWith($youtube,'http') ? $youtube : 'https://youtube.com/' . ltrim($youtube, '/');
     @endphp
     <div class="prof-ext-links">
         @if($item->item_twitter)
         <a href="{{ $twitterUrl }}" target="_blank" class="prof-ext-link prof-ext-x">
-            <i class="fab fa-x-twitter"></i><span>X</span>
+            <i class="fab fa-x-twitter"></i>
+            <span class="prof-ext-label">
+                <span class="prof-ext-action">X でフォロー</span>
+                @if($twitterHandle)<span class="prof-ext-handle">{{ $twitterHandle }}</span>@endif
+            </span>
         </a>
         @endif
         @if($item->item_url)
